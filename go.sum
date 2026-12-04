@@ -152,8 +152,8 @@ github.com/magiconair/properties v1.8.10 h1:s31yESBquKXCV9a/ScB3ESkOjUYYv+X0rg8S
 github.com/magiconair/properties v1.8.10/go.mod h1:Dhd985XPs7jluiymwWYZ0G4Z61jb3vdS329zhj2hYo0=
 github.com/metal-stack/api v0.11.0 h1:xp4fCDmFtQv8obs7+QuL8NE6c72UofDyX9W/RFdXSHs=
 github.com/metal-stack/api v0.11.0/go.mod h1:y7WL2dHLInBiZRKhHzkzu+HwGemOQhv4UD646SLI0mo=
-github.com/metal-stack/go-hal v0.7.5-0.20261204073609-d54fb0d38296 h1:S8Gk4qkHUCWYUNe3iv+G2nPrAw/PqpiWU357w7DS26o=
-github.com/metal-stack/go-hal v0.7.5-0.20261204073609-d54fb0d38296/go.mod h1:SiirnwMXjm5IFcXrJj9gKKkCGqmsUmdhRL24YjBIDsw=
+github.com/metal-stack/go-hal v0.7.5-0.20261204102610-6effc335af2a h1:0y3LhMntKD1cWv5m4poWHxIm/OVb/ZWExlw309HKX1E=
+github.com/metal-stack/go-hal v0.7.5-0.20261204102610-6effc335af2a/go.mod h1:SiirnwMXjm5IFcXrJj9gKKkCGqmsUmdhRL24YjBIDsw=
 github.com/metal-stack/metal-go v0.46.0 h1:JnkWP4FJpAOcWUGzxVnkuJE1J9RTS4tzg8GVLzSRuGg=
 github.com/metal-stack/metal-go v0.46.0/go.mod h1:GSfXrAj55LGsUSMHWGDsmq5n056NG0yb1JM8bgfvKOw=
 github.com/metal-stack/metal-lib v0.26.4 h1:Qg+JorX0AgQCkrCK07wvstGEoRcm/Y97E2UG5ZBAXjo=
