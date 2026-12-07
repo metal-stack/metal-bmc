@@ -8,7 +8,7 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/metal-stack/api v0.11.0
-	github.com/metal-stack/go-hal v0.7.5-0.20261204125734-d3deba85d43c
+	github.com/metal-stack/go-hal v0.7.5-0.20261207093522-16f52a2610cf
 	github.com/metal-stack/metal-go v0.46.0
 	github.com/metal-stack/metal-lib v0.26.4
 	github.com/metal-stack/v v1.0.3
