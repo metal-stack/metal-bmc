@@ -40,7 +40,10 @@ type Config struct {
 	MachineTopic        string        `required:"false" default:"machine" desc:"set the machine topic name" split_words:"true"`
 	MachineTopicTTL     time.Duration `required:"false" default:"30s" desc:"sets the TTL for MachineTopic" envconfig:"machine_topic_ttl"`
 
-	// Console Proxy parameters
+	// Console stream parameters, metal-bmc connects to metal-console, no listening socket is required
+	ConsoleURL string `required:"false" default:"" desc:"url of metal-console for console streams, disabled if empty" envconfig:"console_url"`
+
+	// Console Proxy parameters, legacy, will be removed once all metal-console use console streams
 	ConsolePort       int    `required:"false" default:"3333" desc:"defines the port where to listen for incoming console connections from metal-console" envconfig:"console_port"`
 	ConsoleCACertFile string `required:"false" default:"ca.pem" desc:"ca cert file" envconfig:"console_ca_cert_file"`
 	ConsoleCertFile   string `required:"false" default:"cert.pem" desc:"cert file" envconfig:"console_cert_file"`

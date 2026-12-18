@@ -27,3 +27,7 @@ Firmware updates the firmware of the BIOS and the BMC of a machine.
 ### Console
 
 Console forwards the serial console access terminated in `metal-console` to the machine.
+
+If `METAL_BMC_CONSOLE_URL` is set, metal-bmc connects to `metal-console` itself and keeps a `ConsoleService.WaitForConsoleSession` stream open. For every console session `metal-console` requests, metal-bmc looks up the BMC details of the machine with `BMCService.GetMachineBMC`, opens a `ConsoleService.Session` stream and forwards it to the console of the machine. No listening socket is required for this.
+
+The legacy console listening on `METAL_BMC_CONSOLE_PORT` is still started and will be removed once all `metal-console` instances use console streams.
