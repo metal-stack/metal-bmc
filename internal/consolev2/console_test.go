@@ -67,7 +67,8 @@ func (f *fakeConsoleServer) Session(ctx context.Context, stream *sessionStream) 
 }
 
 // fakeOutBand implements the go-hal console like the ipmitool console does:
-// it echoes input until "exit" is received and then exits with code 3.
+// it echoes input until "exit" is received and then exits with code 3,
+// "eio" exits with code 0 but returns an error like go-hal does when the console process ends.
 type fakeOutBand struct {
 	hal.OutBand
 	resizes chan ssh.Window
@@ -93,8 +94,14 @@ func (f *fakeOutBand) Console(s ssh.Session) error {
 			}
 			return err
 		}
-		if strings.TrimSpace(string(buf[:n])) == "exit" {
+		switch strings.TrimSpace(string(buf[:n])) {
+		case "exit":
 			return s.Exit(3)
+		case "eio":
+			// like go-hal's console.Open when the console process ends: it exits the
+			// session with 0 but still returns the read error of the closed pty
+			_ = s.Exit(0)
+			return errors.New("read /dev/ptmx: input/output error")
 		}
 		if _, err := s.Write(buf[:n]); err != nil {
 			return err
@@ -269,6 +276,39 @@ func TestConsoleSession(t *testing.T) {
 	}
 }
 
+func TestConsoleExitCodeWinsOverConsoleError(t *testing.T) {
+	type result struct {
+		exitCode int32
+		err      error
+	}
+	results := make(chan result, 1)
+
+	env := newTestEnv(t, func(ctx context.Context, stream *sessionStream) error {
+		var r result
+		defer func() { results <- r }()
+
+		if _, r.err = stream.Receive(); r.err != nil {
+			return r.err
+		}
+		if r.err = sendData(stream, "eio"); r.err != nil {
+			return r.err
+		}
+		msg, err := stream.Receive()
+		if err != nil {
+			r.err = err
+			return err
+		}
+		r.exitCode = msg.GetExit().GetCode()
+		return nil
+	})
+
+	env.open(t, false)
+	r := waitFor(t, results)
+
+	require.NoError(t, r.err)
+	require.Zero(t, r.exitCode)
+}
+
 func TestConsoleAttachErrors(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -376,4 +416,32 @@ func TestHostPort(t *testing.T) {
 
 	_, _, err = hostPort("10.0.0.1:abc")
 	require.Error(t, err)
+}
+
+func TestConsoleForceDeactivateIsBounded(t *testing.T) {
+	attached := make(chan *infrav2.ConsoleAttach, 1)
+	env := newTestEnv(t, func(ctx context.Context, stream *sessionStream) error {
+		first, err := stream.Receive()
+		if err != nil {
+			return err
+		}
+		attached <- first.GetAttach()
+		if err := sendData(stream, "exit"); err != nil {
+			return err
+		}
+		_, err = stream.Receive()
+		return err
+	})
+	// an unreachable bmc, deactivate hangs until it is cancelled
+	env.console.deactivateTimeout = 100 * time.Millisecond
+	env.console.deactivate = func(ctx context.Context, _ *apiv2.MachineBMC) error {
+		env.deactivated.Add(1)
+		<-ctx.Done()
+		return ctx.Err()
+	}
+
+	env.open(t, true)
+	attach := waitFor(t, attached)
+	require.Nil(t, attach.Error)
+	require.Equal(t, int32(1), env.deactivated.Load())
 }

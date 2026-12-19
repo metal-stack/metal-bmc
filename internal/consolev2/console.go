@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -34,6 +35,9 @@ const (
 	ipmiDefaultPort    = 623
 	// closeTimeout is the time metal-console gets to end a session stream after metal-bmc closed its side.
 	closeTimeout = 10 * time.Second
+	// forceDeactivateTimeout bounds the deactivation of an active serial-over-lan session before a forced attach,
+	// metal-console waits only a limited time for the attach.
+	forceDeactivateTimeout = 5 * time.Second
 )
 
 type (
@@ -51,6 +55,8 @@ type (
 		lookup     bmcLookup
 		outBand    outBandFn
 		deactivate deactivateFn
+		// deactivateTimeout bounds deactivate before a forced attach
+		deactivateTimeout time.Duration
 	}
 
 	Config struct {
@@ -109,7 +115,8 @@ func New(c *Config) *Console {
 			}
 			return halconnect.OutBand(host, port, bmc.User, bmc.Password, halslog.New(c.Log), new(time.Minute))
 		},
-		deactivate: ipmitoolSOLDeactivate,
+		deactivate:        ipmitoolSOLDeactivate,
+		deactivateTimeout: forceDeactivateTimeout,
 	}
 }
 
@@ -185,7 +192,10 @@ func (c *Console) prepare(ctx context.Context, open *infrav2.OpenConsoleSession)
 	}
 
 	if open.Force {
-		if err := c.deactivate(ctx, bmc); err != nil {
+		deactivateCtx, cancel := context.WithTimeout(ctx, c.deactivateTimeout)
+		err := c.deactivate(deactivateCtx, bmc)
+		cancel()
+		if err != nil {
 			// fails if no session is active, which is fine
 			c.log.Debug("sol deactivate failed", "machine", open.MachineUuid, "error", err)
 		}
@@ -261,7 +271,11 @@ func (c *Console) serve(ctx context.Context, open *infrav2.OpenConsoleSession) {
 		for {
 			msg, err := stream.Receive()
 			if err != nil {
-				log.Info("session stream closed by metal-console", "reason", err)
+				if errors.Is(err, io.EOF) {
+					log.Info("session stream ended by metal-console")
+				} else {
+					log.Info("session stream closed by metal-console", "reason", err)
+				}
 				return
 			}
 			switch {
@@ -278,16 +292,20 @@ func (c *Console) serve(ctx context.Context, open *infrav2.OpenConsoleSession) {
 	start := time.Now()
 	consoleErr := ob.Console(session)
 
-	exitCode := 0
+	exitCode, exited := 0, false
 	select {
 	case exitCode = <-session.exitCode:
+		exited = true
 	default:
 	}
-	if consoleErr != nil {
+	switch {
+	case consoleErr == nil:
+	case exited:
+		// go-hal exits the session explicitly and may still return the read error of the closed pty
+		log.Debug("console returned an error after exiting the session", "exit-code", exitCode, "error", consoleErr)
+	default:
 		log.Warn("console terminated with error", "error", consoleErr)
-		if exitCode == 0 {
-			exitCode = 1
-		}
+		exitCode = 1
 	}
 
 	select {
