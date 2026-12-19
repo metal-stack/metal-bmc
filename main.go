@@ -16,6 +16,7 @@ import (
 	apiv2 "github.com/metal-stack/api/go/metalstack/api/v2"
 	"github.com/metal-stack/metal-bmc/internal/bmc"
 	"github.com/metal-stack/metal-bmc/internal/bmcv2"
+	"github.com/metal-stack/metal-bmc/internal/consolev2"
 	"github.com/metal-stack/metal-bmc/pkg/config"
 	metalgo "github.com/metal-stack/metal-go"
 
@@ -136,8 +137,16 @@ func main() {
 
 	go bmcv2.New(log, v2client, &cfg).ProcessCommands(ctx)
 
-	// TODO: implement v2 console, we really do not want to open a second server listener
-	// let's find a better solution with bidi streams, vpn, ... whatever
+	// BMC Console access via streams initiated by metal-bmc
+	if cfg.ConsoleURL != "" {
+		go consolev2.New(&consolev2.Config{
+			Log:       log,
+			URL:       cfg.ConsoleURL,
+			TokenFile: cfg.TokenFile,
+			Partition: cfg.PartitionID,
+			BMC:       v2client.Infrav2().BMC(),
+		}).Run(ctx)
+	}
 
 	// Report IPMI Details
 	r, err := reporter.New(log, &cfg, v2client)
