@@ -168,7 +168,7 @@ func Test_parseKeaLeasesFile(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, gotErr := parseLeasesFile(slog.Default(), tt.data, FormatKea)
+			got, gotErr := parseKeaLeasesFile(slog.Default(), tt.data)
 			if diff := cmp.Diff(tt.wantErr, gotErr, testcommon.ErrorStringComparer()); diff != "" {
 				t.Errorf("error diff = %s", diff)
 				return
@@ -181,30 +181,21 @@ func Test_parseKeaLeasesFile(t *testing.T) {
 	}
 }
 
-// Test_parseLeasesFile_bothFormatsYieldTheSameLeases makes sure that it does not matter
+// Test_bothFormatsYieldTheSameLeases makes sure that it does not matter
 // for the rest of the application which dhcp server the leases were read from.
-func Test_parseLeasesFile_bothFormatsYieldTheSameLeases(t *testing.T) {
-	isc, err := parseLeasesFile(slog.Default(), sampleLeaseContent, FormatIsc)
+func Test_bothFormatsYieldTheSameLeases(t *testing.T) {
+	isc, err := parseIscLeasesFile(slog.Default(), sampleLeaseContent)
 	if err != nil {
 		t.Fatalf("unable to parse isc leases: %s", err)
 	}
 
-	kea, err := parseLeasesFile(slog.Default(), sampleKeaLeaseContent, FormatKea)
+	kea, err := parseKeaLeasesFile(slog.Default(), sampleKeaLeaseContent)
 	if err != nil {
 		t.Fatalf("unable to parse kea leases: %s", err)
 	}
 
 	if diff := cmp.Diff(isc, kea); diff != "" {
 		t.Errorf("diff = %s", diff)
-	}
-}
-
-func Test_parseLeasesFile_unsupportedFormat(t *testing.T) {
-	_, gotErr := parseLeasesFile(slog.Default(), sampleLeaseContent, Format("dnsmasq"))
-
-	wantErr := fmt.Errorf(`unsupported lease file format: "dnsmasq"`)
-	if diff := cmp.Diff(wantErr, gotErr, testcommon.ErrorStringComparer()); diff != "" {
-		t.Errorf("error diff = %s", diff)
 	}
 }
 
@@ -287,7 +278,7 @@ func Test_readKeaLeases(t *testing.T) {
 				}
 			}
 
-			got, err := ReadLeases(slog.Default(), leaseFile, FormatKea)
+			got, err := ReadLeases(slog.Default(), leaseFile)
 			if err != nil {
 				t.Fatalf("unable to read leases: %s", err)
 			}
@@ -377,7 +368,7 @@ func Test_readKeaLeases_duringCleanup(t *testing.T) {
 
 		// keep on looping after a failure until the simulation has finished with the directory
 		expected := renewed.Load()
-		got, err := ReadLeases(slog.Default(), leaseFile, FormatKea)
+		got, err := ReadLeases(slog.Default(), leaseFile)
 		switch {
 		case err != nil:
 			failure = fmt.Sprintf("unable to read leases: %s", err)

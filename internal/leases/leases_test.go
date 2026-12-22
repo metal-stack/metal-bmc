@@ -12,7 +12,7 @@ import (
 )
 
 func TestFilterActive(t *testing.T) {
-	l, err := parseLeasesFile(slog.Default(), sampleLeaseContent, FormatIsc)
+	l, err := parseIscLeasesFile(slog.Default(), sampleLeaseContent)
 	require.NoError(t, err)
 	assert.Equal(t, Leases{}, l.FilterActive())
 }
@@ -40,24 +40,20 @@ func TestReadLeases(t *testing.T) {
 	tests := []struct {
 		name    string
 		data    string
-		format  Format
 		wantErr string
 	}{
 		{
-			name:   "isc",
-			data:   sampleLeaseContent,
-			format: FormatIsc,
+			name: "isc",
+			data: sampleLeaseContent,
 		},
 		{
-			name:   "kea",
-			data:   sampleKeaLeaseContent,
-			format: FormatKea,
+			name: "kea",
+			data: sampleKeaLeaseContent,
 		},
 		{
 			name:    "unsupported format",
-			data:    sampleLeaseContent,
-			format:  Format("dnsmasq"),
-			wantErr: `unable to parse lease file: unsupported lease file format: "dnsmasq"`,
+			data:    "foo\n",
+			wantErr: "unable to detect format of lease file: ",
 		},
 	}
 
@@ -66,9 +62,9 @@ func TestReadLeases(t *testing.T) {
 			leaseFile := path.Join(t.TempDir(), "leases")
 			require.NoError(t, os.WriteFile(leaseFile, []byte(tt.data), 0600))
 
-			l, err := ReadLeases(slog.Default(), leaseFile, tt.format)
+			l, err := ReadLeases(slog.Default(), leaseFile)
 			if tt.wantErr != "" {
-				require.EqualError(t, err, tt.wantErr)
+				require.ErrorContains(t, err, tt.wantErr)
 				return
 			}
 			require.NoError(t, err)
@@ -93,6 +89,15 @@ func TestReadLeases(t *testing.T) {
 }
 
 func TestReadLeasesOfNonExistingFile(t *testing.T) {
-	_, err := ReadLeases(slog.Default(), path.Join(t.TempDir(), "does-not-exist"), FormatIsc)
+	_, err := ReadLeases(slog.Default(), path.Join(t.TempDir(), "does-not-exist"))
 	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+func TestReadLeasesOfEmptyFile(t *testing.T) {
+	leaseFile := path.Join(t.TempDir(), "leases")
+	require.NoError(t, os.WriteFile(leaseFile, nil, 0600))
+
+	l, err := ReadLeases(slog.Default(), leaseFile)
+	require.NoError(t, err)
+	assert.Empty(t, l)
 }

@@ -86,7 +86,7 @@ func TestIntegration_ReadLeases_kea(t *testing.T) {
 	}, 20*time.Second, 200*time.Millisecond, "kea did not start")
 
 	readMacs := func() map[string]string {
-		ls, err := ReadLeases(slog.Default(), leaseFile, FormatKea)
+		ls, err := ReadLeases(slog.Default(), leaseFile)
 		require.NoError(t, err)
 
 		macs := map[string]string{}

@@ -14,19 +14,13 @@ Therewith it is possible to have knowledge about new machines very early in the 
 
 ### Lease file formats
 
-Both the `isc-dhcp-server` and the `kea-dhcp-server` lease file formats are supported. Which lease file is read and how it is parsed is configured with two environment variables:
+Both the `isc-dhcp-server` and the `kea-dhcp-server` lease file formats are supported. The format is detected from the content of the lease file, so only the path has to be configured. It defaults to the one of the `isc-dhcp-server`:
 
-| Variable                  | Default                     | Description                        |
-| ------------------------- | --------------------------- | ---------------------------------- |
-| `METAL_BMC_LEASE_FILE`    | `/var/lib/dhcp/dhcpd.leases` | the lease file to read             |
-| `METAL_BMC_LEASE_FORMAT`  | `isc`                        | either `isc` or `kea`              |
+| Variable               | Default                      | Description            |
+| ---------------------- | ---------------------------- | ---------------------- |
+| `METAL_BMC_LEASE_FILE` | `/var/lib/dhcp/dhcpd.leases` | the lease file to read |
 
-For the `kea-dhcp-server` the lease file is the memfile csv, which is usually located at `/var/lib/kea/kea-leases4.csv`:
-
-```
-METAL_BMC_LEASE_FILE=/var/lib/kea/kea-leases4.csv
-METAL_BMC_LEASE_FORMAT=kea
-```
+For the `kea-dhcp-server` the lease file is the memfile csv, which is usually located at `/var/lib/kea/kea-leases4.csv`. The detected format is logged whenever the leases are read. A file with an unknown format is an error.
 
 The memfile is written append-only, so the same address can occur several times, whereby the last entry wins. Leases that were removed by `kea` (valid lifetime of zero) and leases that are not in the default state (declined, expired-reclaimed, released) are not reported.
 

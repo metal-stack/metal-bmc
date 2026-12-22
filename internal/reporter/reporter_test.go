@@ -25,16 +25,14 @@ var keaLeaseFile string
 
 func Test_reporter_getReportItems(t *testing.T) {
 	tests := []struct {
-		name        string
-		leaseFile   string
-		leaseFormat leases.Format
-		want        []*leases.ReportItem
-		err         error
+		name      string
+		leaseFile string
+		want      []*leases.ReportItem
+		err       error
 	}{
 		{
-			name:        "parse isc leases file",
-			leaseFile:   iscLeaseFile,
-			leaseFormat: leases.FormatIsc,
+			name:      "parse isc leases file",
+			leaseFile: iscLeaseFile,
 			want: []*leases.ReportItem{
 				{
 					Lease: leases.Lease{
@@ -47,9 +45,8 @@ func Test_reporter_getReportItems(t *testing.T) {
 			},
 		},
 		{
-			name:        "parse kea leases file",
-			leaseFile:   keaLeaseFile,
-			leaseFormat: leases.FormatKea,
+			name:      "parse kea leases file",
+			leaseFile: keaLeaseFile,
 			want: []*leases.ReportItem{
 				{
 					Lease: leases.Lease{
@@ -79,8 +76,7 @@ func Test_reporter_getReportItems(t *testing.T) {
 					LeaseFile:    f.Name(),
 					AllowedCidrs: []string{"10.0.0.1/24"},
 				},
-				log:         slog.Default(),
-				leaseFormat: tt.leaseFormat,
+				log: slog.Default(),
 			}
 
 			got, err := r.getReportItems()

@@ -24,17 +24,11 @@ type reporter struct {
 	client      client.Client
 	sem         *semaphore.Weighted
 	staticHosts []*config.StaticHost
-	leaseFormat leases.Format
 }
 
 // New will create a reporter for MachineIpmiReports
 func New(log *slog.Logger, cfg *config.Config, client client.Client) (*reporter, error) {
 	staticHosts, err := cfg.ParseStaticHosts()
-	if err != nil {
-		return nil, err
-	}
-
-	leaseFormat, err := cfg.GetLeaseFormat()
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +39,6 @@ func New(log *slog.Logger, cfg *config.Config, client client.Client) (*reporter,
 		client:      client,
 		sem:         semaphore.NewWeighted(1),
 		staticHosts: staticHosts,
-		leaseFormat: leaseFormat,
 	}, nil
 }
 
@@ -104,7 +97,7 @@ func (r reporter) collectAndReport(ctx context.Context) error {
 }
 
 func (r reporter) getReportItems() ([]*leases.ReportItem, error) {
-	ls, err := leases.ReadLeases(r.log, r.cfg.LeaseFile, r.leaseFormat)
+	ls, err := leases.ReadLeases(r.log, r.cfg.LeaseFile)
 	if err != nil {
 		return nil, err
 	}
