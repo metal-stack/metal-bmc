@@ -20,7 +20,7 @@ import (
 
 const (
 	// the same version as used in the mini-lab
-	keaImage    = "docker.cloudsmith.io/isc/docker/kea-dhcp4:2.6.0"
+	keaImage    = "docker.cloudsmith.io/isc/docker/kea-dhcp4:3.0.5"
 	clientImage = "busybox:1.37"
 
 	keaConfigTemplate = `{
@@ -75,6 +75,8 @@ func TestIntegration_ReadLeases_kea(t *testing.T) {
 	require.NoError(t, os.WriteFile(config, fmt.Appendf(nil, keaConfigTemplate, subnet, addToIP(subnet, 100), addToIP(subnet, 200)), 0644)) //nolint:gosec
 
 	mustDocker(t, "run", "--detach", "--name", name, "--network", name,
+		// since version 3.0 the lease files are only readable by the user and the group of kea
+		"--user", fmt.Sprintf("0:%d", os.Getgid()),
 		"--cap-add", "NET_ADMIN", "--cap-add", "NET_RAW",
 		"--volume", config+":/etc/kea/kea-dhcp4.conf:ro",
 		"--volume", leaseDir+":/var/lib/kea",
