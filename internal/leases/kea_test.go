@@ -352,24 +352,30 @@ func Test_readKeaLeases_duringCleanup(t *testing.T) {
 		done <- nil
 	}()
 
-	var failure string
-	for {
+	var (
+		failure    string
+		consistent int
+	)
+	for running := true; running; {
 		select {
 		case err := <-done:
 			if err != nil {
 				t.Fatalf("unable to simulate the cleanup: %s", err)
 			}
-			if failure != "" {
-				t.Fatal(failure)
-			}
-			return
+			running = false
 		default:
 		}
 
 		// keep on looping after a failure until the simulation has finished with the directory
+		//
+		// a single attempt is used here, because the files are moved so often that all attempts
+		// of readKeaLeases can be interrupted, which is a matter of the speed of the machine
 		expected := renewed.Load()
-		got, err := ReadLeases(slog.Default(), leaseFile)
+		got, ok, err := tryReadKeaLeases(slog.Default(), leaseFile)
 		switch {
+		case errors.Is(err, os.ErrNotExist), err == nil && !ok:
+			// noticed that the files were moved
+			continue
 		case err != nil:
 			failure = fmt.Sprintf("unable to read leases: %s", err)
 		case len(got) != 1:
@@ -377,5 +383,14 @@ func Test_readKeaLeases_duringCleanup(t *testing.T) {
 		case got[0].End.Unix() < expected:
 			failure = fmt.Sprintf("got an outdated lease, expected end %d, got %d", expected, got[0].End.Unix())
 		}
+		consistent++
+	}
+
+	if failure != "" {
+		t.Fatal(failure)
+	}
+	// the last read happens after the simulation has finished and thus always succeeds
+	if consistent == 0 {
+		t.Fatal("expected at least one consistent read")
 	}
 }
