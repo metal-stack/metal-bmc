@@ -30,6 +30,8 @@ METAL_BMC_LEASE_FORMAT=kea
 
 The memfile is written append-only, so the same address can occur several times, whereby the last entry wins. Leases that were removed by `kea` (valid lifetime of zero) and leases that are not in the default state (declined, expired-reclaimed, released) are not reported.
 
+`kea` regularly cleans up its lease file (`lfc-interval`, every hour by default) and thereby moves leases to files next to it, e.g. `kea-leases4.csv.2`. `metal-bmc` reads these files as well. When running in a container, mount the whole directory (`/var/lib/kea`) instead of the single lease file, otherwise `metal-bmc` keeps reading an outdated file after the first cleanup.
+
 ## BMC
 
 The `bmc` package serves the following:

@@ -9,12 +9,13 @@ services:
     network_mode: host
     volumes:
       - ${PWD}/dhcpd.leases:/dhcpd.leases
-      - ${PWD}/kea-leases4.csv:/kea-leases4.csv
+      # kea moves its lease files around, so the directory has to be mounted instead of the file
+      - ${PWD}/kea:/var/lib/kea:ro
     environment:
       METAL_BMC_LEASE_FILE: /dhcpd.leases
       METAL_BMC_LEASE_FORMAT: isc
       # to read the leases of a kea-dhcp-server instead:
-      # METAL_BMC_LEASE_FILE: /kea-leases4.csv
+      # METAL_BMC_LEASE_FILE: /var/lib/kea/kea-leases4.csv
       # METAL_BMC_LEASE_FORMAT: kea
       METAL_BMC_PARTITION_ID: partition
       METAL_BMC_METAL_API_URL: http://localhost:8080

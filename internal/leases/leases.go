@@ -32,7 +32,16 @@ func (l Leases) LatestByMac() map[string]Lease {
 }
 
 // ReadLeases reads the lease file at the given path and parses it in the given format.
+// For the kea format this includes the files that the lease file cleanup leaves next to it.
 func ReadLeases(log *slog.Logger, leaseFilePath string, format Format) (Leases, error) {
+	if format == FormatKea {
+		leases, err := readKeaLeases(log, leaseFilePath)
+		if err != nil {
+			return nil, fmt.Errorf("unable to read kea lease files: %w", err)
+		}
+		return leases, nil
+	}
+
 	data, err := os.ReadFile(leaseFilePath)
 	if err != nil {
 		return nil, err
