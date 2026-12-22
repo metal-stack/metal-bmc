@@ -40,6 +40,8 @@ func TestLeaseFormatFromEnvironment(t *testing.T) {
 			t.Setenv("METAL_BMC_PARTITION_ID", "partition")
 			t.Setenv("METAL_BMC_METAL_API_URL", "http://localhost:8080")
 			t.Setenv("METAL_BMC_METAL_API_HMAC_KEY", "test")
+			t.Setenv("METAL_BMC_METAL_APISERVER_URL", "http://localhost:8081")
+			t.Setenv("METAL_BMC_METAL_APISERVER_TOKEN_FILE", "/token")
 			if tt.leaseFormat != "" {
 				t.Setenv("METAL_BMC_LEASE_FORMAT", tt.leaseFormat)
 			}
