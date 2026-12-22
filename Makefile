@@ -10,6 +10,11 @@ all: test metal-bmc
 test:
 	go test -v ./...
 
+# requires docker
+.PHONY: test-integration
+test-integration:
+	go test -v -count=1 -tags integration -run Integration ./...
+
 .PHONY: metal-bmc
 metal-bmc:
 	go build \

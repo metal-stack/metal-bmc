@@ -12,7 +12,8 @@ const (
 	leaseDateFormat = "2006/01/02 15:04:05"
 )
 
-func parseLeasesFile(log *slog.Logger, data string) (Leases, error) {
+// parseIscLeasesFile parses the lease file format of the isc-dhcp-server.
+func parseIscLeasesFile(log *slog.Logger, data string) (Leases, error) {
 	var (
 		leases  Leases
 		current *Lease

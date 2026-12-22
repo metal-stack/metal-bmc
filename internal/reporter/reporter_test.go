@@ -16,16 +16,37 @@ import (
 )
 
 //go:embed dhcpd.test.leases
-var leaseFile string
+var iscLeaseFile string
+
+// keaLeaseFile contains the same reportable lease as iscLeaseFile
+//
+//go:embed kea-leases4.test.csv
+var keaLeaseFile string
 
 func Test_reporter_getReportItems(t *testing.T) {
 	tests := []struct {
-		name string
-		want []*leases.ReportItem
-		err  error
+		name      string
+		leaseFile string
+		want      []*leases.ReportItem
+		err       error
 	}{
 		{
-			name: "parse leases file",
+			name:      "parse isc leases file",
+			leaseFile: iscLeaseFile,
+			want: []*leases.ReportItem{
+				{
+					Lease: leases.Lease{
+						Mac:   "00:00:00:00:00:01",
+						Ip:    "10.0.0.1",
+						Begin: time.Date(2080, 01, 8, 14, 44, 2, 0, time.UTC),
+						End:   time.Date(2080, 01, 10, 14, 44, 2, 0, time.UTC),
+					},
+				},
+			},
+		},
+		{
+			name:      "parse kea leases file",
+			leaseFile: keaLeaseFile,
 			want: []*leases.ReportItem{
 				{
 					Lease: leases.Lease{
@@ -47,7 +68,7 @@ func Test_reporter_getReportItems(t *testing.T) {
 				require.NoError(t, err)
 			}()
 
-			err = os.WriteFile(f.Name(), []byte(leaseFile), 0600)
+			err = os.WriteFile(f.Name(), []byte(tt.leaseFile), 0600)
 			require.NoError(t, err)
 
 			r := &reporter{

@@ -28,7 +28,10 @@ type reporter struct {
 
 // New will create a reporter for MachineIpmiReports
 func New(log *slog.Logger, cfg *config.Config, client client.Client) (*reporter, error) {
-	staticHosts, _ := cfg.ParseStaticHosts()
+	staticHosts, err := cfg.ParseStaticHosts()
+	if err != nil {
+		return nil, err
+	}
 
 	return &reporter{
 		cfg:         cfg,

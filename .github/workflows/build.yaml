@@ -20,3 +20,4 @@ jobs:
     secrets: inherit
     with:
       build-command: make metal-bmc
+      test-command: go test -tags integration ./... -coverprofile=coverage.out -covermode=atomic && go tool cover -func=coverage.out
